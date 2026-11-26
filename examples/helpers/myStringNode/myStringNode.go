@@ -1,16 +1,14 @@
 package myStringNode
 
-import tree "github.com/lcucurachi/go-tree"
+import "github.com/lcucurachi/go-tree/v2"
 
-// This is your helper function that fixes down the type of the node and
-// creates a root node
-func NewStringRootNode() *tree.Node[string] {
-	// NOTICE here how I've assigned the ID of the root node to the same one
-	// from the JSON data, this will allow me to simplify the linking operations
-	return tree.NewNode[string]("someRootValue", "root")
-}
+// RootID is the parent ID your data uses for top-level items.
+const RootID = "someRootValue"
 
-// This is your helper function that creates a string type node
-func NewStringNode(id, title string) *tree.Node[string] {
-	return tree.NewNode[string](id, title)
+// StringTree pins down the data type stored in the nodes for your project.
+type StringTree = tree.Tree[string]
+
+// NewStringTree creates an empty tree with your project's root node.
+func NewStringTree() *StringTree {
+	return tree.New[string](RootID, "root")
 }

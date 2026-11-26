@@ -1,218 +1,171 @@
-// Package tree lets you build a tree of nodes, link data to each node
-// and print a graphical representation of the tree to stdout or to a string.
+// Package tree builds trees of nodes, links data to each node and prints a
+// graphical representation of the tree:
 //
-// Create nodes with [NewNode] or [NewNodeWithChildren], link them with
-// [Node.AddChild] and [Node.MoveNodeParent], then call [Node.Print].
+//	root
+//	└── MyProject
+//	    ├── Folder 2
+//	    │   ├── Task 1
+//	    │   └── Task 2
+//	    └── Folder 1
+//
+// Small trees can be built by hand from standalone [Node] values. For larger
+// or data-driven trees use a [Tree], which indexes nodes by ID so that
+// [Tree.Find] and [Tree.Move] do not have to walk the tree, and [Build],
+// which builds a Tree from unsorted records in linear time.
 package tree
 
-import (
-	"errors"
-	"fmt"
-	"strings"
-)
+import "fmt"
 
-// Main node entity - A root node is always the one at the top
-// Note: I did not feel necessary to abstract a tree entity separately
-// as a tree entity is simply a node without a parent
-type Node[T any] struct {
-	id       string     // This can be random or specific to a data model
-	title    string     // This is what you see when you print the tree
-	data     *T         // The data you want to link, can be nil
-	children []*Node[T] // The sub-nodes
+// Tree owns a root [Node] and an index of every node below it by ID.
+// IDs are unique within a Tree.
+//
+// All changes made through [Node] methods on nodes of the Tree keep the index
+// up to date, so nodes and Tree can be used interchangeably.
+//
+// Create a Tree with [New] or [Build]; the zero value is not usable.
+//
+// A Tree is not safe for concurrent modification.
+type Tree[T any] struct {
+	root  *Node[T]
+	index map[string]*Node[T]
 }
 
-// Generic constructor
-func NewNode[T any](id, title string) *Node[T] {
-	return &Node[T]{
-		id:       id,
-		title:    title,
-		children: []*Node[T]{},
+// New returns a Tree containing only a root node.
+func New[T any](rootID, rootTitle string) *Tree[T] {
+	t := &Tree[T]{index: make(map[string]*Node[T])}
+	t.root = &Node[T]{id: rootID, title: rootTitle, tree: t}
+	t.index[rootID] = t.root
+	return t
+}
+
+// Root returns the root node of the tree.
+func (t *Tree[T]) Root() *Node[T] { return t.root }
+
+// Len returns the number of nodes in the tree, root included.
+func (t *Tree[T]) Len() int { return len(t.index) }
+
+// Find returns the node with the given ID, or nil. It runs in O(1).
+func (t *Tree[T]) Find(id string) *Node[T] { return t.index[id] }
+
+// Add creates a node and appends it to the children of the node parentID.
+func (t *Tree[T]) Add(parentID, id, title string, data T) (*Node[T], error) {
+	parent := t.index[parentID]
+	if parent == nil {
+		return nil, fmt.Errorf("%w: parent %q", ErrNotFound, parentID)
 	}
-}
-
-// Generic constructor with children
-func NewNodeWithChildren[T any](id, title string, children []*Node[T]) *Node[T] {
-	return &Node[T]{
-		id:       id,
-		title:    title,
-		children: children,
+	n := &Node[T]{id: id, title: title, data: data}
+	if err := parent.AddChild(n); err != nil {
+		return nil, err
 	}
+	return n, nil
 }
 
-func (n *Node[T]) GetTitle() string {
-	return n.title
-}
-
-func (n *Node[T]) GetID() string {
-	return n.id
-}
-
-// Adds a child to the current node
-func (n *Node[T]) AddChild(childNode *Node[T]) error {
-	if childNode == nil {
-		return errors.New("error, nil child not allowed")
+// Move makes the node id a child of the node newParentID. See [Node.MoveTo].
+func (t *Tree[T]) Move(id, newParentID string) error {
+	n := t.index[id]
+	if n == nil {
+		return fmt.Errorf("%w: %q", ErrNotFound, id)
 	}
-	n.children = append(n.children, childNode)
+	p := t.index[newParentID]
+	if p == nil {
+		return fmt.Errorf("%w: parent %q", ErrNotFound, newParentID)
+	}
+	return n.MoveTo(p)
+}
+
+// Remove detaches the node id and its subtree from the tree and returns it
+// as a standalone node, which can be added elsewhere. See [Node.Detach].
+func (t *Tree[T]) Remove(id string) (*Node[T], error) {
+	n := t.index[id]
+	if n == nil {
+		return nil, fmt.Errorf("%w: %q", ErrNotFound, id)
+	}
+	if err := n.Detach(); err != nil {
+		return nil, err
+	}
+	return n, nil
+}
+
+// Build creates a Tree from records in any order, for example rows parsed
+// from JSON where a child can appear before its parent. fn extracts from each
+// record its ID, its parent's ID, its title and the data to store.
+//
+// Records whose parent ID is rootID become children of the root. Children
+// keep the order in which they appear in records. Build runs in O(n) and
+// fails, without returning a partial tree, if an ID appears twice
+// ([ErrDuplicateID]), a parent ID does not exist ([ErrNotFound]) or the
+// records contain a cycle ([ErrCycle]).
+func Build[R, T any](
+	rootID, rootTitle string,
+	records []R,
+	fn func(R) (id, parentID, title string, data T),
+) (*Tree[T], error) {
+	t := New[T](rootID, rootTitle)
+	parents := make([]string, len(records))
+	nodes := make([]*Node[T], len(records))
+
+	// Pass 1: create every node.
+	for i, r := range records {
+		id, parentID, title, data := fn(r)
+		if _, dup := t.index[id]; dup {
+			return nil, fmt.Errorf("%w: %q", ErrDuplicateID, id)
+		}
+		n := &Node[T]{id: id, title: title, data: data, tree: t}
+		t.index[id] = n
+		nodes[i], parents[i] = n, parentID
+	}
+
+	// Pass 2: link each node to its parent.
+	for i, n := range nodes {
+		p := t.index[parents[i]]
+		if p == nil {
+			return nil, fmt.Errorf("%w: parent %q of %q", ErrNotFound, parents[i], n.id)
+		}
+		if p == n {
+			return nil, fmt.Errorf("%w: %q is its own parent", ErrCycle, n.id)
+		}
+		n.parent = p
+		p.children = append(p.children, n)
+	}
+
+	// Every node has exactly one parent, so any node not reachable from the
+	// root is part of a cycle.
+	reached := make(map[*Node[T]]bool, len(t.index))
+	for n := range t.root.All() {
+		reached[n] = true
+	}
+	if len(reached) != len(t.index) {
+		for _, n := range nodes {
+			if !reached[n] {
+				return nil, fmt.Errorf("%w: %q is not connected to the root", ErrCycle, n.id)
+			}
+		}
+	}
+	return t, nil
+}
+
+// register adds every node of the standalone subtree sub to the index.
+// It checks all IDs first so that nothing changes on error.
+func (t *Tree[T]) register(sub *Node[T]) error {
+	seen := make(map[string]bool)
+	for n := range sub.All() {
+		if _, dup := t.index[n.id]; dup || seen[n.id] {
+			return fmt.Errorf("%w: %q", ErrDuplicateID, n.id)
+		}
+		seen[n.id] = true
+	}
+	for n := range sub.All() {
+		n.tree = t
+		t.index[n.id] = n
+	}
 	return nil
 }
 
-// Returns all the children under the current node
-func (n *Node[T]) GetChildren() []*Node[T] {
-	return n.children
-}
-
-// Removes all the children under the current node
-func (n *Node[T]) ClearChildren() {
-	n.children = []*Node[T]{}
-}
-
-// Returns the data from the current node
-// Note: can return nil values
-func (n *Node[T]) GetData() *T {
-	return n.data
-}
-
-// Set the data you want to the current node
-// Note: accepts nil values
-func (n *Node[T]) SetData(data *T) {
-	n.data = data
-}
-
-// Returns the node by searching it under children of the current node
-// Note: this is best called on the root node unless you know what you're doing
-func (n *Node[T]) FindNode(nodeID string) *Node[T] {
-	matchNode, _ := recurseNodeTree(n, nodeID)
-	return matchNode
-}
-
-// Changes the parent of a node by searching it under the children of the current node
-// Note: this is best called on the root node unless you know what you're doing
-func (n *Node[T]) MoveNodeParent(childID, parentID string) error {
-	// Search for the node and the parent
-	childNode, currentParentNode := recurseNodeTree(n, childID)
-
-	if childNode == nil {
-		return errors.New("error, child node not found")
+// unregister removes every node of sub from the index and makes them
+// standalone.
+func (t *Tree[T]) unregister(sub *Node[T]) {
+	for n := range sub.All() {
+		delete(t.index, n.id)
+		n.tree = nil
 	}
-
-	if currentParentNode == nil {
-		return errors.New("error, parent node not found")
-	}
-
-	// If the current parent is the same as the new parent
-	if currentParentNode.GetID() == parentID {
-		// Nothing to do
-		return nil
-	}
-
-	// Move to new parent
-	var newParent *Node[T]
-	// If new parent is root node
-	if n.GetID() == parentID {
-		newParent = n
-	} else {
-		newParent, _ = recurseNodeTree(n, parentID)
-		if newParent == nil {
-			return errors.New("error, new parent node not found")
-		}
-	}
-	newParent.AddChild(childNode)
-
-	// Remove from old parent
-	remainingOldParentChildren := currentParentNode.GetChildren()
-	currentParentNode.ClearChildren()
-	for _, children := range remainingOldParentChildren {
-		// Add all previous children minus the one that was moved away
-		if children.GetID() != childID {
-			currentParentNode.AddChild(children)
-		}
-	}
-
-	return nil
-}
-
-// Implements the logic to recurse the tree and find a matching children node and parent
-// Note: this method cannot be used to search the root node itself
-func recurseNodeTree[T any](parent *Node[T], childID string) (*Node[T], *Node[T]) {
-	// Loop over the children recursively
-	for _, children := range parent.GetChildren() {
-		if children.GetID() == childID {
-			return children, parent
-		}
-
-		resChildren, resParent := recurseNodeTree(children, childID)
-		if resChildren != nil && resParent != nil {
-			return resChildren, resParent
-		}
-	}
-	return nil, nil
-}
-
-// This function prints the tree to stdout
-// Note: this function prints the tree starting from the node you call it from
-func (n *Node[T]) Print() {
-	rootNodeString := fmt.Sprintf("%s\n", n.GetTitle())
-	recurseString := recursePrint(n, "", true)
-	fmt.Printf("%s%s", rootNodeString, recurseString)
-}
-
-// This function returns the tree as a string
-// Note: this function prints the tree starting from the node you call it from
-func (n *Node[T]) PrintToString() string {
-	rootNodeString := fmt.Sprintf("%s\n", n.GetTitle())
-	recurseString := recursePrint(n, "", true)
-	return fmt.Sprintf("%s%s", rootNodeString, recurseString)
-}
-
-// Recurses the tree and prints to string
-// Inspired by the output of other Python libraries
-func recursePrint[T any](
-	parentNode *Node[T],
-	previousOutputFormat string,
-	isRootNode bool,
-) string {
-	// Root node needs no space
-	spaceRepeat := 3
-	if isRootNode {
-		spaceRepeat = 0
-	}
-
-	// Stores the output of this function
-	resultString := ""
-
-	// Loop the children
-	for i, children := range parentNode.GetChildren() {
-		baseChar := "├"
-		// If this is the last node
-		if (i + 1) == len(parentNode.GetChildren()) {
-			baseChar = "└"
-		}
-
-		// Prepare the current output
-		currentOutputFormat := fmt.Sprintf("%s%s%s%s", previousOutputFormat, strings.Repeat(" ", spaceRepeat), baseChar, "──")
-		output := fmt.Sprintf(
-			"%s %s\n",
-			currentOutputFormat,
-			children.GetTitle(),
-		)
-
-		// Store result to string
-		resultString = fmt.Sprintf("%s%s", resultString, output)
-
-		// Set the next output format
-		nextOutputFormat := previousOutputFormat + strings.Repeat(" ", spaceRepeat) + "│"
-
-		// If we reach the last children of the parent
-		if (i + 1) == len(parentNode.GetChildren()) {
-			nextOutputFormat = previousOutputFormat + strings.Repeat(" ", spaceRepeat+1)
-		}
-
-		// Recurse the children
-		recurseString := recursePrint(children, nextOutputFormat, false)
-
-		// Store result to string
-		resultString = fmt.Sprintf("%s%s", resultString, recurseString)
-	}
-
-	return resultString
 }
