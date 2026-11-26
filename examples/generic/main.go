@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/lcucurachi/go-tree/node"
+	tree "github.com/lcucurachi/go-tree"
 )
 
 // This case works for both sorted and unsorted data.
@@ -51,12 +51,12 @@ func main() {
 
 	// NOTICE here how I've assigned the ID of the root node to the same one
 	// from the JSON data, this will allow me to simplify the linking operations
-	rootNode := node.NewNode[string]("someRootValue", "root")
+	rootNode := tree.NewNode[string]("someRootValue", "root")
 
 	// Create the nodes under the root node
 	for _, obj := range myJSONData {
-		node := node.NewNode[string](obj.ID, obj.Title)
-		err := rootNode.AddChild(node)
+		n := tree.NewNode[string](obj.ID, obj.Title)
+		err := rootNode.AddChild(n)
 		if err != nil {
 			panic(err)
 		}
@@ -75,8 +75,8 @@ func main() {
 	// Output:
 	// root
 	// └── MyProject
-	//     ├── Folder 1
-	//     └── Folder 2
-	//         ├── Task 1
-	//         └── Task 2
+	//     ├── Folder 2
+	//     │   ├── Task 1
+	//     │   └── Task 2
+	//     └── Folder 1
 }

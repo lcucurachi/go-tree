@@ -1,27 +1,27 @@
 package main
 
 import (
-	"github.com/lcucurachi/go-tree/node"
+	tree "github.com/lcucurachi/go-tree"
 )
 
 // Simple case with static data
 
 func main() {
-	nodes := []*node.Node[string]{
-		node.NewNode[string]("node1", "Node 1"),
-		node.NewNodeWithChildren("node2", "Node 2", []*node.Node[string]{
-			node.NewNode[string]("node2_1", "Node 2_1"),
-			node.NewNode[string]("node2_2", "Node 2_2"),
+	nodes := []*tree.Node[string]{
+		tree.NewNode[string]("node1", "Node 1"),
+		tree.NewNodeWithChildren("node2", "Node 2", []*tree.Node[string]{
+			tree.NewNode[string]("node2_1", "Node 2_1"),
+			tree.NewNode[string]("node2_2", "Node 2_2"),
 		}),
-		node.NewNode[string]("node3", "Node 3"),
-		node.NewNode[string]("node4", "Node 4"),
+		tree.NewNode[string]("node3", "Node 3"),
+		tree.NewNode[string]("node4", "Node 4"),
 	}
 
-	rootNode := node.NewNode[string]("root", "root")
+	rootNode := tree.NewNode[string]("root", "root")
 
 	// Create the nodes under the root node
-	for _, node := range nodes {
-		err := rootNode.AddChild(node)
+	for _, n := range nodes {
+		err := rootNode.AddChild(n)
 		if err != nil {
 			panic(err)
 		}

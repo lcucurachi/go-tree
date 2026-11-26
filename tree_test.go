@@ -1,13 +1,13 @@
-package node_test
+package tree_test
 
 import (
 	"testing"
 
-	"github.com/lcucurachi/go-tree/node"
+	"github.com/lcucurachi/go-tree"
 )
 
 type printToStringTestInputs struct {
-	nodes         []*node.Node[string]
+	nodes         []*tree.Node[string]
 	relationships map[string]string
 }
 
@@ -23,13 +23,13 @@ func Test_Print(t *testing.T) {
 		{
 			testTitle: "Simple tree with some children",
 			inputData: printToStringTestInputs{
-				nodes: []*node.Node[string]{
-					node.NewNode[string]("children_1", "children_1"),
-					node.NewNode[string]("children_2", "children_2"),
-					node.NewNode[string]("children_2_1", "children_2_1"),
-					node.NewNode[string]("children_2_2_1", "children_2_2_1"),
-					node.NewNode[string]("children_2_2_2", "children_2_2_2"),
-					node.NewNode[string]("children_3", "children_3"),
+				nodes: []*tree.Node[string]{
+					tree.NewNode[string]("children_1", "children_1"),
+					tree.NewNode[string]("children_2", "children_2"),
+					tree.NewNode[string]("children_2_1", "children_2_1"),
+					tree.NewNode[string]("children_2_2_1", "children_2_2_1"),
+					tree.NewNode[string]("children_2_2_2", "children_2_2_2"),
+					tree.NewNode[string]("children_3", "children_3"),
 				},
 				relationships: map[string]string{
 					"children_2_1":   "children_2",
@@ -53,7 +53,7 @@ func Test_Print(t *testing.T) {
 }
 
 func printToString_tester_func(t *testing.T, testCase printToStringTestCase) {
-	rootNode := node.NewNode[string]("root", "root")
+	rootNode := tree.NewNode[string]("root", "root")
 
 	t.Log("Test Title: " + testCase.testTitle)
 
@@ -73,7 +73,7 @@ func printToString_tester_func(t *testing.T, testCase printToStringTestCase) {
 }
 
 type moveNodeParentTestInputs struct {
-	nodes            []*node.Node[string]
+	nodes            []*tree.Node[string]
 	relationships    map[string]string
 	newRelationships map[string]string
 }
@@ -90,13 +90,13 @@ func Test_MoveNodeParent(t *testing.T) {
 		{
 			testTitle: "Move a children of children to root node",
 			inputData: moveNodeParentTestInputs{
-				nodes: []*node.Node[string]{
-					node.NewNode[string]("children_1", "children_1"),
-					node.NewNode[string]("children_2", "children_2"),
-					node.NewNode[string]("children_2_1", "children_2_1"),
-					node.NewNode[string]("children_2_2_1", "children_2_2_1"),
-					node.NewNode[string]("children_2_2_2", "children_2_2_2"),
-					node.NewNode[string]("children_3", "children_3"),
+				nodes: []*tree.Node[string]{
+					tree.NewNode[string]("children_1", "children_1"),
+					tree.NewNode[string]("children_2", "children_2"),
+					tree.NewNode[string]("children_2_1", "children_2_1"),
+					tree.NewNode[string]("children_2_2_1", "children_2_2_1"),
+					tree.NewNode[string]("children_2_2_2", "children_2_2_2"),
+					tree.NewNode[string]("children_3", "children_3"),
 				},
 				relationships: map[string]string{
 					"children_2_1":   "children_2",
@@ -118,11 +118,11 @@ func Test_MoveNodeParent(t *testing.T) {
 		{
 			testTitle: "Move a children of root node to root node",
 			inputData: moveNodeParentTestInputs{
-				nodes: []*node.Node[string]{
-					node.NewNode[string]("children_1", "children_1"),
-					node.NewNode[string]("children_2", "children_2"),
-					node.NewNode[string]("children_2_1", "children_2_1"),
-					node.NewNode[string]("children_3", "children_3"),
+				nodes: []*tree.Node[string]{
+					tree.NewNode[string]("children_1", "children_1"),
+					tree.NewNode[string]("children_2", "children_2"),
+					tree.NewNode[string]("children_2_1", "children_2_1"),
+					tree.NewNode[string]("children_3", "children_3"),
 				},
 				relationships: map[string]string{
 					"children_2_1": "children_2",
@@ -140,12 +140,12 @@ func Test_MoveNodeParent(t *testing.T) {
 		{
 			testTitle: "Move a children to another non-root parent node",
 			inputData: moveNodeParentTestInputs{
-				nodes: []*node.Node[string]{
-					node.NewNode[string]("children_1", "children_1"),
-					node.NewNode[string]("children_2", "children_2"),
-					node.NewNode[string]("children_2_1", "children_2_1"),
-					node.NewNode[string]("children_3", "children_3"),
-					node.NewNode[string]("children_4", "children_4"),
+				nodes: []*tree.Node[string]{
+					tree.NewNode[string]("children_1", "children_1"),
+					tree.NewNode[string]("children_2", "children_2"),
+					tree.NewNode[string]("children_2_1", "children_2_1"),
+					tree.NewNode[string]("children_3", "children_3"),
+					tree.NewNode[string]("children_4", "children_4"),
 				},
 				relationships: map[string]string{
 					"children_2_1": "children_2",
@@ -164,12 +164,12 @@ func Test_MoveNodeParent(t *testing.T) {
 		{
 			testTitle: "Move a children to the same parent node",
 			inputData: moveNodeParentTestInputs{
-				nodes: []*node.Node[string]{
-					node.NewNode[string]("children_1", "children_1"),
-					node.NewNode[string]("children_2", "children_2"),
-					node.NewNode[string]("children_2_1", "children_2_1"),
-					node.NewNode[string]("children_3", "children_3"),
-					node.NewNode[string]("children_4", "children_4"),
+				nodes: []*tree.Node[string]{
+					tree.NewNode[string]("children_1", "children_1"),
+					tree.NewNode[string]("children_2", "children_2"),
+					tree.NewNode[string]("children_2_1", "children_2_1"),
+					tree.NewNode[string]("children_3", "children_3"),
+					tree.NewNode[string]("children_4", "children_4"),
 				},
 				relationships: map[string]string{
 					"children_2_1": "children_2",
@@ -193,7 +193,7 @@ func Test_MoveNodeParent(t *testing.T) {
 }
 
 func moveNodeParent_tester_func(t *testing.T, testCase moveNodeParentTestCase) {
-	rootNode := node.NewNode[string]("root", "root")
+	rootNode := tree.NewNode[string]("root", "root")
 
 	t.Log("Test Title: " + testCase.testTitle)
 
@@ -219,7 +219,7 @@ func moveNodeParent_tester_func(t *testing.T, testCase moveNodeParentTestCase) {
 }
 
 type findNodeTestInputs struct {
-	nodes         []*node.Node[string]
+	nodes         []*tree.Node[string]
 	relationships map[string]string
 	findNodeID    string
 }
@@ -237,13 +237,13 @@ func Test_FindNode(t *testing.T) {
 		{
 			testTitle: "Find a children of level 2",
 			inputData: findNodeTestInputs{
-				nodes: []*node.Node[string]{
-					node.NewNode[string]("children_1", "children_1"),
-					node.NewNode[string]("children_2", "children_2"),
-					node.NewNode[string]("children_2_1", "children_2_1"),
-					node.NewNode[string]("children_2_2_1", "children_2_2_1"),
-					node.NewNode[string]("children_2_2_2", "children_2_2_2"),
-					node.NewNode[string]("children_3", "children_3"),
+				nodes: []*tree.Node[string]{
+					tree.NewNode[string]("children_1", "children_1"),
+					tree.NewNode[string]("children_2", "children_2"),
+					tree.NewNode[string]("children_2_1", "children_2_1"),
+					tree.NewNode[string]("children_2_2_1", "children_2_2_1"),
+					tree.NewNode[string]("children_2_2_2", "children_2_2_2"),
+					tree.NewNode[string]("children_3", "children_3"),
 				},
 				relationships: map[string]string{
 					"children_2_1":   "children_2",
@@ -258,13 +258,13 @@ func Test_FindNode(t *testing.T) {
 		{
 			testTitle: "Find a children of level 3",
 			inputData: findNodeTestInputs{
-				nodes: []*node.Node[string]{
-					node.NewNode[string]("children_1", "children_1"),
-					node.NewNode[string]("children_2", "children_2"),
-					node.NewNode[string]("children_2_1", "children_2_1"),
-					node.NewNode[string]("children_2_2_1", "children_2_2_1"),
-					node.NewNode[string]("children_2_2_2", "children_2_2_2"),
-					node.NewNode[string]("children_3", "children_3"),
+				nodes: []*tree.Node[string]{
+					tree.NewNode[string]("children_1", "children_1"),
+					tree.NewNode[string]("children_2", "children_2"),
+					tree.NewNode[string]("children_2_1", "children_2_1"),
+					tree.NewNode[string]("children_2_2_1", "children_2_2_1"),
+					tree.NewNode[string]("children_2_2_2", "children_2_2_2"),
+					tree.NewNode[string]("children_3", "children_3"),
 				},
 				relationships: map[string]string{
 					"children_2_1":   "children_2",
@@ -279,13 +279,13 @@ func Test_FindNode(t *testing.T) {
 		{
 			testTitle: "Find a children of root",
 			inputData: findNodeTestInputs{
-				nodes: []*node.Node[string]{
-					node.NewNode[string]("children_1", "children_1"),
-					node.NewNode[string]("children_2", "children_2"),
-					node.NewNode[string]("children_2_1", "children_2_1"),
-					node.NewNode[string]("children_2_2_1", "children_2_2_1"),
-					node.NewNode[string]("children_2_2_2", "children_2_2_2"),
-					node.NewNode[string]("children_3", "children_3"),
+				nodes: []*tree.Node[string]{
+					tree.NewNode[string]("children_1", "children_1"),
+					tree.NewNode[string]("children_2", "children_2"),
+					tree.NewNode[string]("children_2_1", "children_2_1"),
+					tree.NewNode[string]("children_2_2_1", "children_2_2_1"),
+					tree.NewNode[string]("children_2_2_2", "children_2_2_2"),
+					tree.NewNode[string]("children_3", "children_3"),
 				},
 				relationships: map[string]string{
 					"children_2_1":   "children_2",
@@ -300,13 +300,13 @@ func Test_FindNode(t *testing.T) {
 		{
 			testTitle: "Find root node",
 			inputData: findNodeTestInputs{
-				nodes: []*node.Node[string]{
-					node.NewNode[string]("children_1", "children_1"),
-					node.NewNode[string]("children_2", "children_2"),
-					node.NewNode[string]("children_2_1", "children_2_1"),
-					node.NewNode[string]("children_2_2_1", "children_2_2_1"),
-					node.NewNode[string]("children_2_2_2", "children_2_2_2"),
-					node.NewNode[string]("children_3", "children_3"),
+				nodes: []*tree.Node[string]{
+					tree.NewNode[string]("children_1", "children_1"),
+					tree.NewNode[string]("children_2", "children_2"),
+					tree.NewNode[string]("children_2_1", "children_2_1"),
+					tree.NewNode[string]("children_2_2_1", "children_2_2_1"),
+					tree.NewNode[string]("children_2_2_2", "children_2_2_2"),
+					tree.NewNode[string]("children_3", "children_3"),
 				},
 				relationships: map[string]string{
 					"children_2_1":   "children_2",
@@ -326,7 +326,7 @@ func Test_FindNode(t *testing.T) {
 }
 
 func findNode_tester_func(t *testing.T, testCase findNodeTestCase) {
-	rootNode := node.NewNode[string]("root", "root")
+	rootNode := tree.NewNode[string]("root", "root")
 
 	t.Log("Test Title: " + testCase.testTitle)
 
@@ -353,10 +353,10 @@ func Test_Basic_Operations(t *testing.T) {
 	id := "aabbcc"
 	title := "children_1"
 	expectedData := "test data"
-	nodeWithData := node.NewNode[string](id, title)
+	nodeWithData := tree.NewNode[string](id, title)
 	nodeWithData.SetData(&expectedData)
 
-	rootNode := node.NewNode[string]("root", "root")
+	rootNode := tree.NewNode[string]("root", "root")
 
 	t.Log("Test Title: Test_Basic_Operations")
 

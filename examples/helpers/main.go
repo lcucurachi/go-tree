@@ -48,8 +48,8 @@ func main() {
 
 	// Create the nodes under the root node
 	for _, obj := range myJSONData {
-		node := myStringNode.NewStringNode(obj.ID, obj.Title)
-		err := rootNode.AddChild(node)
+		n := myStringNode.NewStringNode(obj.ID, obj.Title)
+		err := rootNode.AddChild(n)
 		if err != nil {
 			panic(err)
 		}
@@ -68,8 +68,8 @@ func main() {
 	// Output:
 	// root
 	// └── MyProject
-	//     ├── Folder 1
-	//     └── Folder 2
-	//         ├── Task 1
-	//         └── Task 2
+	//     ├── Folder 2
+	//     │   ├── Task 1
+	//     │   └── Task 2
+	//     └── Folder 1
 }

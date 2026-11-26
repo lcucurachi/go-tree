@@ -1,6 +1,9 @@
-// A library that allows you to build a tree of nodes, link data to each node
-// and print a graphical representation on stdout
-package node
+// Package tree lets you build a tree of nodes, link data to each node
+// and print a graphical representation of the tree to stdout or to a string.
+//
+// Create nodes with [NewNode] or [NewNodeWithChildren], link them with
+// [Node.AddChild] and [Node.MoveNodeParent], then call [Node.Print].
+package tree
 
 import (
 	"errors"

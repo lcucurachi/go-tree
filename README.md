@@ -1,8 +1,8 @@
 ## 🚀 Go-Tree - A simple tree library with visualisation capabilities
-[![GoDoc](https://godoc.org/github.com/lcucurachi/go-tree?status.svg)](https://godoc.org/github.com/lcucurachi/go-tree)
+[![Go Reference](https://pkg.go.dev/badge/github.com/lcucurachi/go-tree.svg)](https://pkg.go.dev/github.com/lcucurachi/go-tree)
 [![Go Report Card](https://goreportcard.com/badge/github.com/lcucurachi/go-tree)](https://goreportcard.com/report/github.com/lcucurachi/go-tree)
 [![Go Version](https://img.shields.io/badge/go-1.25.0-blue)](https://golang.org/)
-[![Release](https://img.shields.io/github/v/release/lcucurachi/go-tree.svg?style=flat-square)](https://lcucurachi/go-tree/releases)
+[![Release](https://img.shields.io/github/v/release/lcucurachi/go-tree.svg?style=flat-square)](https://github.com/lcucurachi/go-tree/releases)
 [![License](https://img.shields.io/github/license/lcucurachi/go-tree)](LICENSE)
 
 A tree is defined as a graph having three properties:
@@ -37,13 +37,30 @@ go get -u github.com/lcucurachi/go-tree
 ```
 
 ## 🛠️ Basic Example
+```go
+package main
+
+import tree "github.com/lcucurachi/go-tree"
+
+func main() {
+	root := tree.NewNode[string]("root", "root")
+	root.AddChild(tree.NewNodeWithChildren("node2", "Node 2", []*tree.Node[string]{
+		tree.NewNode[string]("node2_1", "Node 2_1"),
+	}))
+	root.Print()
+	// root
+	// └── Node 2
+	//     └── Node 2_1
+}
+```
+
 Call `NewNode()` constructor with the datatype that you want to store in the nodes and
 create a root node that has a distinct id and title (root and root is okay).
 
 ### Case 1: Unsorted Data
 If your data is unsorted you cannot link nodes immediately as the parent node might not
-exist yet. Look at `examples/generic` for an example of how to correctly build a tree
-of unsorted data.
+exist yet. Look at `examples/generic` (or `ExampleNode_MoveNodeParent` on pkg.go.dev) for
+an example of how to correctly build a tree of unsorted data.
 
 ### Case 2: Sorted Data
 Similar to the unsorted case, build your nodes with `NewNode()` and then use `AddChildren()`
@@ -57,4 +74,4 @@ Or create nodes and assign children directly using `NewNodeWithChildren()`.
 - More tests.
 
 ## Contributions
-We welcome all contributions, whether it's bug reports, feature requests, or pull requests.
+All contributions are welcome, whether it's bug reports, feature requests, or pull requests.
